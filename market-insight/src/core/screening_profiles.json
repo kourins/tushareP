@@ -1,0 +1,262 @@
+{
+    "profiles": {
+        "canslim": {
+            "name": "CANSLIM投資法",
+            "description": "ウィリアム・オニールのCANSLIM投資法に基づく成長株スクリーニング",
+            "filters": [
+                {
+                    "field": "eps_yoy",
+                    "operator": ">",
+                    "value": 25,
+                    "description": "EPS成長率25%以上"
+                },
+                {
+                    "field": "roe",
+                    "operator": ">",
+                    "value": 15,
+                    "description": "ROE15%以上"
+                },
+                {
+                    "field": "relative_return",
+                    "operator": ">",
+                    "value": 0,
+                    "description": "市場平均を上回る相対強度"
+                },
+                {
+                    "field": "inst_change",
+                    "operator": ">",
+                    "value": 0,
+                    "description": "機関投資家が増加中"
+                },
+                {
+                    "field": "market_trend",
+                    "operator": "==",
+                    "value": "Uptrend",
+                    "description": "市場は上昇トレンド"
+                },
+                {
+                    "field": "pct_from_high",
+                    "operator": ">",
+                    "value": -20,
+                    "description": "52週高値から20%以内"
+                }
+            ],
+            "sort": [
+                {
+                    "field": "relative_return",
+                    "order": "desc"
+                },
+                {
+                    "field": "eps_yoy",
+                    "order": "desc"
+                }
+            ],
+            "limit": 50,
+            "output_fields": [
+                "trade_date",
+                "ts_code",
+                "symbol",
+                "current_price",
+                "eps_yoy",
+                "roe",
+                "relative_return",
+                "inst_count",
+                "inst_change",
+                "market_trend",
+                "pct_from_high"
+            ]
+        },
+        "value_investing": {
+            "name": "バリュー投資",
+            "description": "割安株を探すバリュー投資スタイル",
+            "filters": [
+                {
+                    "field": "roe",
+                    "operator": ">",
+                    "value": 10,
+                    "description": "ROE10%以上"
+                },
+                {
+                    "field": "eps_yoy",
+                    "operator": ">",
+                    "value": 0,
+                    "description": "EPS成長率プラス"
+                },
+                {
+                    "field": "inst_count",
+                    "operator": ">=",
+                    "value": 3,
+                    "description": "機関投資家3社以上"
+                }
+            ],
+            "sort": [
+                {
+                    "field": "roe",
+                    "order": "desc"
+                },
+                {
+                    "field": "eps_yoy",
+                    "order": "desc"
+                }
+            ],
+            "limit": 100,
+            "output_fields": [
+                "trade_date",
+                "ts_code",
+                "symbol",
+                "current_price",
+                "roe",
+                "eps_yoy",
+                "inst_count",
+                "relative_return"
+            ]
+        },
+        "momentum": {
+            "name": "モメンタム投資",
+            "description": "強い上昇トレンドを持つ銘柄を探す",
+            "filters": [
+                {
+                    "field": "relative_return",
+                    "operator": ">",
+                    "value": 10,
+                    "description": "市場平均より10%以上強い"
+                },
+                {
+                    "field": "pct_from_high",
+                    "operator": ">",
+                    "value": -10,
+                    "description": "52週高値から10%以内"
+                },
+                {
+                    "field": "vol_surge_ratio",
+                    "operator": ">",
+                    "value": 1.5,
+                    "description": "出来高が50日平均の1.5倍以上"
+                },
+                {
+                    "field": "market_trend",
+                    "operator": "==",
+                    "value": "Uptrend",
+                    "description": "市場は上昇トレンド"
+                }
+            ],
+            "sort": [
+                {
+                    "field": "relative_return",
+                    "order": "desc"
+                },
+                {
+                    "field": "vol_surge_ratio",
+                    "order": "desc"
+                }
+            ],
+            "limit": 30,
+            "output_fields": [
+                "trade_date",
+                "ts_code",
+                "symbol",
+                "current_price",
+                "relative_return",
+                "pct_from_high",
+                "vol_surge_ratio",
+                "stock_1y_return"
+            ]
+        },
+        "breakout_candidate": {
+            "name": "ブレイクアウト候補",
+            "description": "高値更新間近で出来高急増の銘柄",
+            "filters": [
+                {
+                    "field": "pct_from_high",
+                    "operator": ">",
+                    "value": -5,
+                    "description": "52週高値から5%以内"
+                },
+                {
+                    "field": "vol_surge_ratio",
+                    "operator": ">",
+                    "value": 2.0,
+                    "description": "出来高が50日平均の2倍以上"
+                },
+                {
+                    "field": "market_trend",
+                    "operator": "==",
+                    "value": "Uptrend",
+                    "description": "市場は上昇トレンド"
+                },
+                {
+                    "field": "inst_change",
+                    "operator": ">",
+                    "value": 0,
+                    "description": "機関投資家が増加中"
+                }
+            ],
+            "sort": [
+                {
+                    "field": "vol_surge_ratio",
+                    "order": "desc"
+                },
+                {
+                    "field": "pct_from_high",
+                    "order": "desc"
+                }
+            ],
+            "limit": 20,
+            "output_fields": [
+                "trade_date",
+                "ts_code",
+                "symbol",
+                "current_price",
+                "pct_from_high",
+                "vol_surge_ratio",
+                "inst_change",
+                "days_since_new_high"
+            ]
+        },
+        "institutional_favorite": {
+            "name": "機関投資家お気に入り",
+            "description": "機関投資家が集中投資している銘柄",
+            "filters": [
+                {
+                    "field": "inst_count",
+                    "operator": ">=",
+                    "value": 5,
+                    "description": "機関投資家5社以上"
+                },
+                {
+                    "field": "inst_change",
+                    "operator": ">",
+                    "value": 1,
+                    "description": "機関投資家が増加中"
+                },
+                {
+                    "field": "roe",
+                    "operator": ">",
+                    "value": 12,
+                    "description": "ROE12%以上"
+                }
+            ],
+            "sort": [
+                {
+                    "field": "inst_count",
+                    "order": "desc"
+                },
+                {
+                    "field": "inst_change",
+                    "order": "desc"
+                }
+            ],
+            "limit": 40,
+            "output_fields": [
+                "trade_date",
+                "ts_code",
+                "symbol",
+                "current_price",
+                "inst_count",
+                "inst_change",
+                "roe",
+                "eps_yoy"
+            ]
+        }
+    }
+}

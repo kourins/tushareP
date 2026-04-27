@@ -1,0 +1,41 @@
+{
+  "name": "ANOMALY_REVERSAL_V3",
+  "pipeline_type": "v1",
+  "description": "V1完全再現版 (IsolationForest搭載) in Yukizou-Core",
+  "date_range": {
+    "date_column": "trade_date",
+    "train": {
+      "from_date": null,
+      "to_date": null
+    },
+    "predict": {
+      "target_date": null
+    }
+  },
+  "data_views": {
+    "train": "v_features_all",
+    "predict": "v_features_all"
+  },
+  "features": [
+    "price_change_pct",
+    "volume_zscore",
+    "volatility"
+  ],
+  "output_columns": [
+    "close",
+    "total_mv",
+    "avg_amount"
+  ],
+  "model_params": {
+    "algorithm": "IsolationForest",
+    "contamination": 0.02,
+    "random_state": 42
+  },
+  "rule_params": {
+    "buy_signal": {
+      "label": "🟢 セリクラ反発",
+      "min_anomaly_score": 95.0,
+      "max_price_change_pct": -0.03
+    }
+  }
+}

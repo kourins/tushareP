@@ -1,0 +1,68 @@
+{
+    "raw_sync_config": {
+        "default_strategy": {
+            "type": "ignore",
+            "description": "未定義の新規テーブルは自動同期除外"
+        },
+        "tables": {
+            "daily": {
+                "type": "filter_days_ago",
+                "days": 3650,
+                "target_type": "table"
+            },
+            "basic": {
+                "type": "filter_days_ago",
+                "days": 365,
+                "target_type": "table"
+            },
+            "adj": {
+                "type": "filter_days_ago",
+                "days": 3650,
+                "target_type": "table"
+            },
+            "stock_basic": {
+                "type": "raw_sql",
+                "target_type": "table",
+                "sql": "SELECT * FROM raw_db.main.stock_basic QUALIFY ROW_NUMBER() OVER(PARTITION BY ts_code ORDER BY trade_date DESC) = 1"
+            }
+        },
+        "sql_strategy": {
+            "v_features": {
+                "target_type": "view",
+                "target_name": "v_features",
+                "sql": "CREATE OR REPLACE VIEW v_features AS WITH calculated AS (SELECT d.trade_date, d.ts_code, d.close, d.vol, d.amount, (d.pct_chg / 100.0) AS price_change_pct, STDDEV_SAMP(d.pct_chg / 100.0) OVER w_short AS short_volatility, STDDEV_SAMP(d.pct_chg / 100.0) OVER w_long AS long_volatility, COUNT(d.close) OVER w_hist AS history_days, AVG(d.amount) OVER w_short AS avg_amount, CASE WHEN STDDEV_SAMP(d.amount) OVER w_long > 0 THEN (d.amount - AVG(d.amount) OVER w_long) / STDDEV_SAMP(d.amount) OVER w_long ELSE NULL END AS amount_zscore, LAG(d.vol) OVER (PARTITION BY d.ts_code ORDER BY d.trade_date) AS prev_vol FROM daily d WINDOW w_hist AS (PARTITION BY d.ts_code ORDER BY d.trade_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), w_long AS (PARTITION BY d.ts_code ORDER BY d.trade_date ROWS BETWEEN 29 PRECEDING AND CURRENT ROW), w_short AS (PARTITION BY d.ts_code ORDER BY d.trade_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)) SELECT trade_date, ts_code, close, price_change_pct, CASE WHEN long_volatility > 0 THEN short_volatility / long_volatility ELSE NULL END AS volatility_ratio, amount_zscore, avg_amount, history_days FROM calculated WHERE long_volatility IS NOT NULL AND amount_zscore IS NOT NULL AND history_days >= 120 AND avg_amount >= 1000 AND prev_vol > 0 AND ((ts_code LIKE '688%' OR ts_code LIKE '300%') AND ABS(price_change_pct) <= 0.21 OR (ts_code LIKE '83%' OR ts_code LIKE '43%' OR ts_code LIKE '87%' OR ts_code LIKE '92%') AND ABS(price_change_pct) <= 0.31 OR (ts_code LIKE '60%' OR ts_code LIKE '00%') AND ABS(price_change_pct) <= 0.11)",
+                "description": "特徴量抽出View（フィルター・窓関数込み）"
+            },
+            "v_features_all": {
+                "target_type": "view",
+                "target_name": "v_features_all",
+                "sql": "SELECT * FROM v_features",
+                "description": "全期間データ（train用）"
+            },
+            "v_features_latest": {
+                "target_type": "view",
+                "target_name": "v_features_latest",
+                "sql": "SELECT * FROM v_features WHERE trade_date = (SELECT MAX(trade_date) FROM v_features)",
+                "description": "最新営業日のみ（非推奨。predictはv_features_all + preprocessで利用）"
+            },
+            "join_daily_list_SQL": {
+                "target_type": "view",
+                "target_name": "daily_list",
+                "sql": "WITH base AS (SELECT d.trade_date, d.ts_code, SPLIT_PART(d.ts_code, '.', 1) AS symbol, CAST(d.open AS DOUBLE) AS open, CAST(d.high AS DOUBLE) AS high, CAST(d.low AS DOUBLE) AS low, CAST(d.close AS DOUBLE) AS close, CAST(d.vol AS DOUBLE) AS vol, CAST(d.amount AS DOUBLE) / 100000.0 AS amount, CAST(b.turnover_rate AS DOUBLE) AS turnover_rate, CAST(COALESCE(a.adj_factor, 1.0) AS DOUBLE) AS adj_factor, FIRST_VALUE(a.adj_factor) OVER (PARTITION BY d.ts_code ORDER BY d.trade_date DESC) AS latest_adj FROM daily d LEFT JOIN basic b ON d.ts_code = b.ts_code AND d.trade_date = b.trade_date LEFT JOIN adj a ON d.ts_code = a.ts_code AND d.trade_date = a.trade_date) SELECT * FROM base",
+                "description": "日次データの基本View"
+            },
+            "v_results": {
+                "target_type": "view",
+                "target_name": "v_results",
+                "sql": "SELECT * FROM read_csv_auto('results/*.csv')",
+                "description": "結果CSV群へのビュー"
+            },
+            "v_analysis": {
+                "target_type": "view",
+                "target_name": "v_analysis",
+                "sql": "SELECT r.*, m.close as raw_close, m.vol, m.amount as raw_amount FROM v_results r LEFT JOIN daily m ON r.ts_code = m.ts_code AND r.trade_date = m.trade_date",
+                "description": "結果と市場データの統合分析ビュー"
+            }
+        }
+    }
+}

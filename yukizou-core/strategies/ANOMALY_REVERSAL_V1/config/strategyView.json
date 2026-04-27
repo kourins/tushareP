@@ -1,0 +1,92 @@
+{
+    "raw_sync_config": {
+        "default_strategy": {
+            "type": "ignore",
+            "description": "未定義の新規テーブルは自動同期除外"
+        },
+        "sql_strategy": {
+            "v_features": {
+                "target_type": "table",
+                "target_name": "v_features",
+                "sql": [
+                    "SELECT",
+                    "  sel_list.trade_date,",
+                    "  sel_list.ts_code,",
+                    "  ROUND(sel_list.pct_chg, 4)::DECIMAL(12, 4) AS pct_chg,",
+                    "  ROUND(IFNULL(sel_list.amount_chg, 0), 4)::DECIMAL(18, 4) AS amount_chg,",
+                    "  ROUND(IFNULL(sel_list.turnover_rate, 0), 4)::DECIMAL(12, 4) AS turnover_rate,",
+                    "  ROUND(IFNULL(sel_list.turnover_rate_f, 0), 4)::DECIMAL(12, 4) AS turnover_rate_f,",
+                    "  ROUND(AVG(IFNULL(sel_list.pct_chg, 0)) OVER (PARTITION BY sel_list.industry, sel_list.trade_date), 4)::DECIMAL(12, 4) AS industry_pct_chg,",
+                    "  ROUND(COALESCE(idx.pct_chg, AVG(IFNULL(sel_list.pct_chg, 0)) OVER (PARTITION BY sel_list.trade_date, sel_list.exchange)), 4)::DECIMAL(12, 4) AS market_pct_chg,",
+                    "  ROUND(sel_list.pct_chg - industry_pct_chg, 4)::DECIMAL(12, 4) AS industry_relative_pct_chg,",
+                    "  ROUND(sel_list.pct_chg - market_pct_chg, 4)::DECIMAL(12, 4) AS market_relative_pct_chg,",
+                    "  CASE",
+                    "    WHEN sel_list.trade_date < 20000101 THEN 100.1",
+                    "    WHEN sel_list.exchange = 'BSE' THEN 30.1",
+                    "    WHEN sel_list.exchange = 'SZSE' AND sel_list.ts_code LIKE '300%' THEN 20.1",
+                    "    ELSE 10.1",
+                    "  END AS price_limit,",
+                    "  days_since_listing",
+                    "FROM (",
+                    "  SELECT",
+                    "    a.trade_date,",
+                    "    a.ts_code,",
+                    "    a.amount,",
+                    "    a.pct_chg,",
+                    "    sb.industry,",
+                    "    sb.exchange,",
+                    "    DATE_DIFF('day',",
+                    "      strptime(sb.list_date::VARCHAR, '%Y%m%d'),",
+                    "      strptime(a.trade_date::VARCHAR, '%Y%m%d')",
+                    "    ) AS days_since_listing,",
+                    "    CASE",
+                    "      WHEN sb.exchange = 'SSE' THEN '000001.SH'",
+                    "      WHEN sb.exchange = 'SZSE' THEN '399001.SZ'",
+                    "      WHEN sb.exchange = 'BSE' THEN '899050.BJ'",
+                    "      ELSE NULL",
+                    "    END AS expected_idx_code,",
+                    "    LAG(a.amount) OVER (PARTITION BY a.ts_code ORDER BY a.trade_date) AS yesterday_amount,",
+                    "    CASE",
+                    "      WHEN yesterday_amount = 0 THEN 0",
+                    "      ELSE ((a.amount - yesterday_amount) / yesterday_amount) * 100",
+                    "    END AS amount_chg,",
+                    "    sbb.turnover_rate_f,",
+                    "    sbb.turnover_rate",
+                    "    sbb.total_mv",
+                    "    sbb.circ_mv",
+                    "  FROM daily a",
+                    "  LEFT JOIN stock_basic sb ON a.ts_code = sb.ts_code",
+                    "  LEFT JOIN basic sbb ON a.ts_code = sbb.ts_code AND a.trade_date = sbb.trade_date",
+                    "  WHERE a.amount > 0",
+                    "    AND sb.list_date IS NOT NULL",
+                    ") sel_list",
+                    "LEFT JOIN index_daily idx",
+                    "  ON sel_list.trade_date = idx.trade_date",
+                    "  AND sel_list.expected_idx_code = idx.ts_code"
+                ],
+                "description": "特徴量抽出View（フィルター・窓関数込み）"
+            },
+            "v_features_all": {
+                "target_type": "view",
+                "target_name": "v_features_all",
+                "sql": [
+                    "SELECT",
+                    "  trade_date,",
+                    "  ts_code,",
+                    "  pct_chg,",
+                    "  industry_pct_chg,",
+                    "  market_pct_chg,",
+                    "  industry_relative_pct_chg,",
+                    "  market_relative_pct_chg,",
+                    "  amount_chg,",
+                    "  turnover_rate_f",
+                    "FROM v_features",
+                    "WHERE trade_date >= 20180101",
+                    "  AND days_since_listing >= 180",
+                    "  AND ABS(pct_chg) < price_limit;"
+                ],
+                "description": "全期間データ（train/predict用。predict時はpreprocessでtarget_dateを指定して1日のみ抽出）"
+            }
+        }
+    }
+}

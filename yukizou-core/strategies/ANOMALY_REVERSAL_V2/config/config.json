@@ -1,0 +1,26 @@
+{
+  "name": "ANOMALY_REVERSAL_V2",
+  "pipeline_type": "v2",
+  "description": "市場歪み検知エンジン V2 (高精度絶対閾値モード)",
+  "date_range": {
+    "date_column": "trade_date",
+    "train": {
+      "from_date": null,
+      "to_date": null
+    },
+    "predict": {
+      "target_date": null
+    }
+  },
+  "data_views": {
+    "train": "v_features_all",
+    "predict": "v_features_all"
+  },
+  "model_params": {
+    "contamination": 0.05,
+    "random_state": 42,
+    "anomaly_percentile_threshold": 99.7,
+    "kmeans_clusters": 4,
+    "kmeans_n_init": 10
+  }
+}

@@ -1,0 +1,29 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Keys / Secrets - CRITICAL
+config/key/
+*.json.bak
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Data
+data/*
+!data/.gitkeep
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo

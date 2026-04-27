@@ -1,0 +1,55 @@
+# LLMモデル設定ファイル
+# yukizou の ai_analyzer.py がこのファイルを参照してクライアントを選択する。
+#
+# provider:
+#   "deepseek" -> DeepSeekClient (クラウドAPI / 要APIキー)
+#   "gemini"   -> GeminiClient   (クラウドAPI / 要APIキー)
+#   "ollama"   -> OllamaClient   (ローカルLLM / OllamaサーバーURL を指定)
+#
+# enabled: true のモデルが --models 未指定時に使用される。
+# --models local  -> local_models の enabled に関わらず全て実行
+# --models cloud  -> cloud_models の enabled に関わらず全て実行
+# --models <id>   -> id が一致するモデルのみ実行
+
+cloud_models:
+  - id: deepseek-chat
+    provider: deepseek
+    description: "DeepSeek Chat API (クラウド)"
+    enabled: false
+
+  - id: gemini-pro
+    provider: gemini
+    description: "Google Gemini Pro API (クラウド)"
+    enabled: false
+
+local_models:
+  # ローカルOllamaサーバー: http://100.108.54.85:11434/
+  # 利用可能なモデル: qwen2.5:32b, qwen2.5-coder:14b, llama3.1:8b
+
+  - id: qwen2.5-32b
+    provider: ollama
+    description: "Qwen2.5 32B (ローカルOllama / GPUメモリ不足のため現在無効)"
+    api_url: "http://100.108.54.85:11434"
+    model_name: "qwen2.5:32b"
+    enabled: false
+
+  - id: qwen2.5-coder-14b
+    provider: ollama
+    description: "Qwen2.5-Coder 14B (ローカルOllama)"
+    api_url: "http://100.108.54.85:11434"
+    model_name: "qwen2.5-coder:14b"
+    enabled: false
+
+  - id: llama3.1-8b
+    provider: ollama
+    description: "Llama3.1 8B (ローカルOllama / 軽量・高速)"
+    api_url: "http://100.108.54.85:11434"
+    model_name: "llama3.1:8b"
+    enabled: false
+
+  - id: qwen2.5-7b
+    provider: ollama
+    description: "Qwen2.5 7B (ローカルOllama / デフォルト)"
+    api_url: "http://100.108.54.85:11434"
+    model_name: "qwen2.5:7b"
+    enabled: true

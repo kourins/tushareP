@@ -1,0 +1,104 @@
+{
+  "secrets": {
+    "providers": {
+      "env-keys": {
+        "source": "env",
+        "allowlist": [
+          "TUSHARE_TOKEN",
+          "DEEPSEEK_API_KEY"
+        ]
+      }
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "none"
+    },
+    "http": {
+      "endpoints": {
+        "chatCompletions": {
+          "enabled": true
+        }
+      }
+    }
+  },
+  "logging": {
+    "level": "debug"
+  },
+  "agents": {
+    "defaults": {
+      "model": "deepseek/deepseek-chat",
+      "timeoutSeconds": 1800
+    }
+  },
+  "models": {
+    "providers": {
+      "deepseek": {
+        "baseUrl": "https://api.deepseek.com/v1",
+        "apiKey": {
+          "source": "env",
+          "provider": "env-keys",
+          "id": "DEEPSEEK_API_KEY"
+        },
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "deepseek-chat",
+            "name": "DeepSeek Chat",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "contextWindow": 64000,
+            "maxTokens": 4096,
+            "cost": {
+              "input": 0.0001,
+              "output": 0.0002,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          },
+          {
+            "id": "deepseek-reasoner",
+            "name": "DeepSeek Reasoner",
+            "reasoning": true,
+            "input": [
+              "text"
+            ],
+            "contextWindow": 64000,
+            "maxTokens": 4096,
+            "cost": {
+              "input": 0.0001,
+              "output": 0.0002,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ]
+      },
+      "ollama": {
+        "baseUrl": "http://100.108.54.85:11434",
+        "api": "ollama",
+        "models": [
+          {
+            "id": "qwen2.5-codervjc:7b",
+            "name": "Qwen2.5 Coder 7B (Ollama)",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "contextWindow": 16384,
+            "maxTokens": 4096,
+            "cost": {
+              "input": 0.0000,
+              "output": 0.0000,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ]
+      }
+    }
+  }
+}

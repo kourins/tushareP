@@ -1,0 +1,28 @@
+# AI Analysis & Basic
+pandas
+duckdb
+requests
+pyyaml>=6.0
+
+# Type Validation
+pydantic>=2.0.0
+
+# AI API clients
+openai
+google-generativeai
+
+# Backtest & Analysis
+scikit-learn
+joblib
+numpy
+matplotlib
+
+# Viz
+plotly>=5.18.0
+altair>=5.2.0
+
+# Utils
+tqdm
+
+# SQL Templating
+jinja2>=3.1.0

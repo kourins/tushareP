@@ -1,0 +1,7 @@
+# Web UI
+streamlit
+plotly
+streamlit-lightweight-charts
+pandas
+duckdb
+requests

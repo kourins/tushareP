@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  # 事実: Facts & Data Foundation
+  market-base:
+    build:
+      context: ./market-base
+      dockerfile: Dockerfile
+    container_name: tushare_market_base
+    volumes:
+      - ./market-base/logs:/app/logs
+      - ./market-base/.env:/app/.env
+      - ./shared_data:/shared_data
+      - ./shared_config:/shared_config
+    # バッチ処理コンテナのため、デフォルトでは何もしない
+    # 例: docker-compose run --rm market-base batch daily
+
+  # 知能: Intelligence & AI Engine
+  yukizou:
+    build:
+      context: ./yukizou
+      dockerfile: Dockerfile
+    container_name: tushare_yukizou
+    volumes:
+      - ./yukizou/logs:/app/logs
+      - ./yukizou/.env:/app/.env
+      - ./shared_data:/shared_data
+      - ./shared_config:/shared_config
+    # 例: docker-compose run --rm yukizou all
+
+  # 洞察: UI & Visualization
+  market-insight:
+    build:
+      context: ./market-insight
+      dockerfile: Dockerfile
+    container_name: tushare_market_insight
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./market-insight/logs:/app/logs
+      - ./market-insight/.env:/app/.env
+      - ./shared_data:/shared_data
+      - ./shared_config:/shared_config
+    restart: unless-stopped
+
+  # データビューアー: Share View
+  share-view:
+    build:
+      context: ./share-view
+      dockerfile: Dockerfile
+    container_name: tushare_share_view
+    ports:
+      - "8502:8502"
+    volumes:
+      - ./shared_data:/shared_data
+      - ./shared_config:/shared_config
+    restart: unless-stopped

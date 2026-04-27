@@ -1,0 +1,16 @@
+{
+    "dist_targets": {
+        "local": [
+            "/Users/kourins99/マイドライブ/tushareP/market-insight/data",
+            "/Users/kourins99/マイドライブ/tushareP/yukizou/data"
+        ],
+        "server": [
+            "kourins99@100.108.54.85:/home/kourins99/Desktop/project/yukizou/data"
+        ]
+    },
+    "dist_target_files": [
+        "analysis.duckdb",
+        "db_dictionary.json"
+    ],
+    "docker_deploy_target": "kourins99@100.108.54.85:/home/kourins99/project"
+}

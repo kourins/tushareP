@@ -1,0 +1,39 @@
+{
+  "name": "ANOMALY_REVERSAL_V1",
+  "pipeline_type": "v1",
+  "description": "市場歪み検知エンジン V1 (Isolation Forest + K-Means)",
+  "date_range": {
+    "date_column": "trade_date",
+    "train": {
+      "from_date": null,
+      "to_date": null
+    },
+    "predict": {
+      "target_date": null
+    }
+  },
+  "data_views": {
+    "train": "v_features_all",
+    "predict": "v_features_all"
+  },
+  "features": [
+    "pct_chg",
+    "amount_chg",
+    "turnover_rate_f",
+    "industry_relative_pct_chg",
+    "market_relative_pct_chg"
+  ],
+  "output_columns": [
+    "industry_pct_chg",
+    "market_pct_chg",
+    "industry_relative_pct_chg",
+    "market_relative_pct_chg"
+  ],
+  "model_params": {
+    "contamination": 0.05,
+    "random_state": 42,
+    "anomaly_percentile_threshold": 97,
+    "kmeans_clusters": 10,
+    "kmeans_n_init": 10
+  }
+}

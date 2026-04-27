@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: vibe-cli
+Version: 0.1.0
+Summary: A CLI coding agent powered by Ollama
+Author-email: Your Name <your.email@example.com>
+Requires-Dist: click>=8.1.7
+Requires-Dist: ollama>=0.1.7
+Requires-Dist: rich>=13.7.0

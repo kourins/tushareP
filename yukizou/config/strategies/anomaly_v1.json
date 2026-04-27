@@ -1,0 +1,31 @@
+{
+    "name": "ANOMALY_REVERSAL_CRASH_V1",
+    "description": "Isolation Forestを用いたセリクラからのV字反発および天井圏検知",
+    "feature_params": {
+        "vol_mean_window": 30,
+        "volatility_window": 10,
+        "ma_reference_window": 200
+    },
+    "model_params": {
+        "algorithm": "IsolationForest",
+        "contamination": 0.02,
+        "random_state": 42
+    },
+    "signal_params": {
+        "signal": {
+            "label": "🟢 セリクラ反発 (逆張り買い狙い)",
+            "min_anomaly_score": 95.0,
+            "max_price_change_pct": -0.05
+        }
+    },
+    "backtest_params": {
+        "exit_days": 20,
+        "stop_loss_pct": -0.15,
+        "take_profit_pct": 0.30
+    },
+    "filter_params": {
+        "min_total_mv": 100000.0,
+        "min_avg_amount_5d": 10000.0,
+        "min_history_days": 120
+    }
+}

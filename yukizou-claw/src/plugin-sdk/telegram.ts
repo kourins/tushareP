@@ -1,0 +1,15 @@
+export const resolveTelegramInlineButtonsScope = () => {};
+export const resolveTelegramReactionLevel = () => {};
+export const isTelegramExecApprovalApprover = () => {};
+export const isTelegramExecApprovalClientEnabled = () => {};
+export const buildModelsKeyboard = () => {};
+export const buildProviderKeyboard = () => {};
+export const calculateTotalPages = () => {};
+export const getModelsPageSize = () => {};
+export const buildBrowseProvidersButton = () => {};
+export const sendMessageTelegram = () => {};
+export const listTelegramAccountIds = () => [];
+export const fetchTelegramChatId = async () => null;
+export const inspectTelegramAccount = () => ({ enabled: false, tokenStatus: "none", tokenSource: "none", token: "" });
+export const isNumericTelegramUserId = () => false;
+export const normalizeTelegramAllowFromEntry = (e: any) => e;

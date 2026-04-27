@@ -1,0 +1,22 @@
+# AI Analysis
+pandas
+duckdb
+requests
+pyyaml>=6.0
+
+# AI API clients
+openai
+google-generativeai
+
+# Backtest & Analysis
+scikit-learn
+joblib
+numpy
+matplotlib
+
+# Visualization (NEW)
+plotly>=5.18.0
+altair>=5.2.0
+
+# Enhanced UI Components (NEW)
+streamlit-aggrid>=1.0.0

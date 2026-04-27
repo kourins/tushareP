@@ -1,0 +1,6 @@
+# Core
+tushare
+pandas
+duckdb
+pyarrow
+requests

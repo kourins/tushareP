@@ -1,0 +1,56 @@
+{
+    "raw_sync_config": {
+        "sql_strategy": {
+            "v_features_calc": {
+                "target_type": "view",
+                "target_name": "v_features_calc",
+                "sql": [
+                    "SELECT ",
+                    "  a.trade_date, a.ts_code, a.close, a.vol, a.amount, ",
+                    "  (a.pct_chg / 100.0) AS price_change_pct, ",
+                    "  AVG(a.vol) OVER w_vol AS vol_mean, ",
+                    "  STDDEV_SAMP(a.vol) OVER w_vol AS vol_std, ",
+                    "  STDDEV_SAMP(a.pct_chg / 100.0) OVER w_volatility AS volatility, ",
+                    "  COUNT(a.close) OVER w_ma AS history_days, ",
+                    "  AVG(a.amount) OVER w_short AS avg_amount, ",
+                    "  b.total_mv ",
+                    "FROM daily a ",
+                    "LEFT JOIN basic b ON a.ts_code = b.ts_code AND a.trade_date = b.trade_date ",
+                    "WINDOW ",
+                    "  w_ma AS (PARTITION BY a.ts_code ORDER BY a.trade_date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW),",
+                    "  w_vol AS (PARTITION BY a.ts_code ORDER BY a.trade_date ROWS BETWEEN 29 PRECEDING AND CURRENT ROW),",
+                    "  w_volatility AS (PARTITION BY a.ts_code ORDER BY a.trade_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW),",
+                    "  w_short AS (PARTITION BY a.ts_code ORDER BY a.trade_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW)"
+                ],
+                "description": "旧yukizouの時系列特徴量算出（Window関数）"
+            },
+            "v_features": {
+                "target_type": "view",
+                "target_name": "v_features",
+                "sql": [
+                    "SELECT ",
+                    "  trade_date, ts_code, close, price_change_pct, volatility, history_days, total_mv, avg_amount, ",
+                    "  CASE WHEN vol_std > 0 THEN (vol - vol_mean) / vol_std ELSE NULL END AS volume_zscore ",
+                    "FROM v_features_calc ",
+                    "WHERE history_days >= 120"
+                ],
+                "description": "Zスコアとフィルタリング処理"
+            },
+            "v_features_all": {
+                "target_type": "view",
+                "target_name": "v_features_all",
+                "sql": [
+                    "SELECT ",
+                    "  trade_date, ts_code, close, price_change_pct, volatility, volume_zscore, total_mv, avg_amount ",
+                    "FROM v_features ",
+                    "WHERE volume_zscore IS NOT NULL ",
+                    "  AND volatility IS NOT NULL ",
+                    "  AND total_mv >= 100000.0 ",
+                    "  AND avg_amount >= 10000.0 ",
+                    "  AND trade_date >= 20050101"
+                ],
+                "description": "最終的にtrain/predictに供給するクリーンな学習・検知用データ"
+            }
+        }
+    }
+}

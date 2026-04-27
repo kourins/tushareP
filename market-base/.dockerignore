@@ -1,0 +1,19 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter etc
+.ipynb_checkpoints/
+
+# Virtual Env
+venv/
+env/
+.env
+
+# Data and logs should not be baked into the image
+data/
+logs/
+config/key/

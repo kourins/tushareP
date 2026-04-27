@@ -1,0 +1,122 @@
+{
+    "raw_sync_config": {
+        "default_strategy": {
+            "type": "ignore",
+            "description": "未定義の新規テーブルは、自動的に過去10年分を抽出して「物理テーブル(table)」として同期する（'type': 'ignore' にすれば同期除外も可能）"
+        },
+        "tables": {
+            "balancesheet": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "cashflow": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "income": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "express": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "forecast": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "fina_indicator": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "fina_mainbz": {
+                "type": "filter_days_ago",
+                "days": 1095,
+                "target_type": "table"
+            },
+            "index_daily": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "top_list": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "top_inst": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "top10_holders": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "top10_floatholders": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "moneyflow_hsgt": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "namechange": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "stk_ah_comparison": {
+                "type": "full",
+                "target_type": "table"
+            },
+            "stock_basic": {
+                "type": "raw_sql",
+                "target_type": "table",
+                "sql": "SELECT * FROM raw_db.main.stock_basic QUALIFY ROW_NUMBER() OVER(PARTITION BY ts_code ORDER BY trade_date DESC) = 1"
+            },
+            "basic": {
+                "type": "filter_days_ago",
+                "target_type": "table"
+            },
+            "block_trade": {
+                "type": "filter_days_ago",
+                "target_type": "table"
+            },
+            "cyq_chips": {
+                "type": "filter_days_ago",
+                "target_type": "table"
+            },
+            "cyq_perf": {
+                "type": "filter_days_ago",
+                "target_type": "table"
+            },
+            "moneyflow": {
+                "type": "filter_days_ago",
+                "target_type": "table"
+            }
+        },
+        "sql_strategy": {
+            "join_daily_list_SQL": {
+                "target_type": "view",
+                "target_name": "daily_list",
+                "sql": "WITH base AS (SELECT d.trade_date, d.ts_code, SPLIT_PART(d.ts_code, '.', 1) AS symbol, CAST(d.open AS DOUBLE) AS open, CAST(d.high AS DOUBLE) AS high, CAST(d.low AS DOUBLE) AS low, CAST(d.close AS DOUBLE) AS close, CAST(d.vol AS DOUBLE) AS vol, CAST(d.amount AS DOUBLE) / 100000.0 AS amount, CAST(b.turnover_rate AS DOUBLE) AS turnover_rate, CAST(COALESCE(a.adj_factor, 1.0) AS DOUBLE) AS adj_factor, FIRST_VALUE(a.adj_factor) OVER (PARTITION BY d.ts_code ORDER BY d.trade_date DESC) AS latest_adj FROM raw_db.main.daily d LEFT JOIN raw_db.main.basic b ON d.ts_code = b.ts_code AND d.trade_date = b.trade_date LEFT JOIN raw_db.main.adj a ON d.ts_code = a.ts_code AND d.trade_date = a.trade_date WHERE d.trade_date >= CAST(strftime(CURRENT_DATE - INTERVAL '10 years', '%Y%m%d') AS BIGINT)), calc_adj AS (SELECT *, ROUND(close * adj_factor / latest_adj, 4) AS adj_close, ROUND(open * adj_factor / latest_adj, 4) AS adj_open, ROUND(high * adj_factor / latest_adj, 4) AS adj_high, ROUND(low * adj_factor / latest_adj, 4) AS adj_low FROM base) SELECT *, ROUND(AVG(adj_close) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW), 4) AS ma5_close, ROUND(AVG(adj_close) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 19 PRECEDING AND CURRENT ROW), 4) AS ma20_close, ROUND(AVG(adj_close) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW), 4) AS ma200_close, ROUND(AVG(vol) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW), 2) AS ma5_vol, ROUND(AVG(amount) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 4 PRECEDING AND CURRENT ROW), 4) AS ma5_amount FROM calc_adj;",
+                "description": "高度なSQLを直接指定して、そのまま analysis.duckdb に解析用 View として作成する例"
+            },
+            "join_daily_list_SQL1": {
+                "target_type": "table",
+                "target_name": "dailyList",
+                "sql": " SELECT * FROM daily_list where trade_date >=CAST(strftime(CURRENT_DATE - INTERVAL '1000 days', '%Y%m%d') AS BIGINT)",
+                "description": "分析用に直近1000日分だけを物理テーブル化したもの（ファイルサイズ削減用）"
+            },
+            "join_canslim_VIEW_SQL": {
+                "target_type": "table",
+                "target_name": "canslim",
+                "sql": "WITH m_index AS (WITH index_base AS (SELECT trade_date, close, vol, LAG(close) OVER(ORDER BY trade_date) AS prev_close, LAG(vol) OVER(ORDER BY trade_date) AS prev_vol, LAG(close, 250) OVER(ORDER BY trade_date) AS close_1y_ago, AVG(close) OVER(ORDER BY trade_date ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) AS ma50, AVG(close) OVER(ORDER BY trade_date ROWS BETWEEN 199 PRECEDING AND CURRENT ROW) AS ma200 FROM index_daily WHERE ts_code = '000001.SH') SELECT CAST(trade_date AS VARCHAR) AS trade_date, (close - close_1y_ago) / NULLIF(close_1y_ago, 0) * 100.0 AS index_1y_return, CASE WHEN close > ma50 AND ma50 > ma200 THEN 'Uptrend' WHEN close < ma200 THEN 'Downtrend' ELSE 'Neutral' END AS market_trend, CAST(SUM(CASE WHEN (close - prev_close)/NULLIF(prev_close, 0) <= -0.002 AND vol > prev_vol THEN 1 ELSE 0 END) OVER (ORDER BY trade_date ROWS BETWEEN 24 PRECEDING AND CURRENT ROW) AS INT) AS dist_days, CASE WHEN (close - prev_close)/NULLIF(prev_close, 0) >= 0.0125 AND vol > prev_vol THEN 1 ELSE 0 END AS is_follow_through_day FROM index_base), m_fina AS (WITH fina_base AS (SELECT ts_code, CAST(ann_date AS VARCHAR) AS ann_date, CAST(basic_eps_yoy AS DOUBLE) AS eps_yoy, CAST(netprofit_yoy AS DOUBLE) AS netprofit_yoy, CAST(roe AS DOUBLE) AS roe FROM fina_indicator WHERE ann_date IS NOT NULL), fina_dedup AS (SELECT * EXCLUDE (rn) FROM (SELECT *, ROW_NUMBER() OVER(PARTITION BY ts_code, ann_date ORDER BY netprofit_yoy DESC NULLS LAST) as rn FROM fina_base) WHERE rn = 1) SELECT ts_code, ann_date, eps_yoy, netprofit_yoy, roe, AVG(eps_yoy) OVER (PARTITION BY ts_code ORDER BY ann_date ROWS BETWEEN 11 PRECEDING AND CURRENT ROW) AS eps_growth_3yr, CAST(list(eps_yoy) OVER (PARTITION BY ts_code ORDER BY ann_date ROWS BETWEEN 3 PRECEDING AND CURRENT ROW) AS VARCHAR) AS recent_eps_yoy_list FROM fina_dedup), m_inst AS (WITH inst_matched AS (SELECT ts_code, CAST(ann_date AS VARCHAR) AS ann_date, CASE WHEN holder_name LIKE '%基金%' OR holder_name LIKE '%资管%' OR holder_name LIKE '%信托%' OR holder_name LIKE '%社保%' OR holder_name LIKE '%保険%' OR holder_name LIKE '%理財%' OR holder_name LIKE '%投資%' THEN 1 ELSE 0 END AS is_inst FROM top10_holders WHERE ann_date IS NOT NULL), inst_sum AS (SELECT ts_code, ann_date, CAST(SUM(is_inst) AS INT) AS inst_count FROM inst_matched GROUP BY ts_code, ann_date) SELECT ts_code, ann_date, inst_count, inst_count - COALESCE(LAG(inst_count) OVER (PARTITION BY ts_code ORDER BY ann_date), 0) AS inst_change FROM inst_sum), m_daily_base AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY ts_code ORDER BY trade_date) AS rn FROM dailyList), m_daily AS (SELECT ts_code, symbol, CAST(trade_date AS VARCHAR) AS trade_date, adj_close AS current_price, turnover_rate, MAX(adj_high) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 249 PRECEDING AND CURRENT ROW) AS high_52w, AVG(vol) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) AS vol_50d_avg, vol, LAG(adj_close, 250) OVER (PARTITION BY ts_code ORDER BY trade_date) AS close_1y_ago, rn - argmax(rn, adj_high) OVER (PARTITION BY ts_code ORDER BY trade_date ROWS BETWEEN 249 PRECEDING AND CURRENT ROW) AS days_since_new_high FROM m_daily_base) SELECT d.trade_date, d.ts_code, d.symbol, ROUND(f.eps_yoy, 4) AS eps_yoy, ROUND(f.netprofit_yoy, 4) AS netprofit_yoy, ROUND(f.roe, 4) AS roe, ROUND(f.eps_growth_3yr, 4) AS eps_growth_3yr, f.recent_eps_yoy_list, ROUND(d.current_price, 4) AS current_price, ROUND(d.high_52w, 4) AS high_52w, ROUND((d.current_price - d.high_52w) / NULLIF(d.high_52w, 0) * 100.0, 4) AS pct_from_high, d.days_since_new_high, ROUND(d.vol_50d_avg, 4) AS vol_50d_avg, ROUND(d.vol / NULLIF(d.vol_50d_avg, 0), 4) AS vol_surge_ratio, ROUND(d.turnover_rate, 4) AS turnover_rate, ROUND((d.current_price - d.close_1y_ago) / NULLIF(d.close_1y_ago, 0) * 100.0, 4) AS stock_1y_return, ROUND(i.index_1y_return, 4) AS index_1y_return, ROUND(((d.current_price - d.close_1y_ago) / NULLIF(d.close_1y_ago, 0) * 100.0) - i.index_1y_return, 4) AS relative_return, COALESCE(ins.inst_count, 0) AS inst_count, COALESCE(ins.inst_change, 0) AS inst_change, COALESCE(i.market_trend, 'Neutral') AS market_trend, COALESCE(i.dist_days, 0) AS dist_days, COALESCE(i.is_follow_through_day, 0) AS is_follow_through_day FROM m_daily d LEFT JOIN m_index i ON d.trade_date = i.trade_date ASOF LEFT JOIN m_fina f ON d.ts_code = f.ts_code AND d.trade_date >= f.ann_date ASOF LEFT JOIN m_inst ins ON d.ts_code = ins.ts_code AND d.trade_date >= ins.ann_date",
+                "description": "動的に最新の指標を計算するスクリーニング用View"
+            }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+# AI Agent Rules for yukizou-core
+
+## 1. VERY CRITICAL INSTRUCTION
+AI agents MUST NEVER modify the existing code inside the `src/` directory when creating a new AI trading strategy or anomaly detection logic, unless explicitly instructed by the user to fix a core engine bug.
+
+## 2. Workspace Separation
+- **Engine Space (`src/`)**: Represents the core execution engine. It defines Base classes, type models (Pydantic), and engine logic. **IT IS STRICTLY LOCKED.**
+- **Strategy Space (`config/strategies/`)**: The ONLY area for continuous AI evolution and new strategy development.
+
+## 3. Document-Driven Workflow (IMPORTANT)
+When creating or modifying a strategy in `config/strategies/{STRATEGY_NAME}/`:
+1. Always read the human-written `readme.md` first to understand the financial logic and requirements.
+2. Before writing code, generate or update `spec.md` to explain your mathematical reasoning, SQL Window functions, and threshold choices.
+3. Keep `spec.md` and the code strictly synchronized with `readme.md`.
+
+## 4. Adding a New Strategy (Implementation Rules)
+When implementing a new strategy, you must ONLY create/modify the following 3 files inside `config/strategies/{STRATEGY_NAME}/`:
+- **`strategy.json`**: Must strictly conform to the `StrategyConfig` Pydantic model defined in `src/models/strategies.py`. Do not invent new root keys.
+- **`feature_extractor.sql`**: Must be READ-ONLY (`SELECT` only). NEVER use `DROP`, `INSERT`, `UPDATE`, or `DELETE`. Use `{target_date}` as a placeholder for the date.
+- **`model_logic.py`**: 
+  - The class MUST inherit from `src.interfaces.base_detector.BaseAnomalyDetector`.
+  - The `fit_predict(self, df)` method MUST return a pandas DataFrame containing at least two new columns: `anomaly_score` (float: 0.0-100.0) and `signal_label` (str).
+  - Never try to store variables globally in `src/` to support a new strategy.

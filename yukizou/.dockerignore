@@ -1,0 +1,20 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter etc
+.ipynb_checkpoints/
+
+# Virtual Env
+venv/
+env/
+.env
+
+# Data and Keys
+data/
+logs/
+config/key/
+config/keys/
